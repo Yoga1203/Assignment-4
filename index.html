@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Search Card App</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/babel-standalone/babel.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; color: #1f2937; margin-bottom: 8px; }
+        .header p { color: #64748b; font-size: 1.1rem; }
+        .search-container { max-width: 500px; margin: 0 auto 40px; position: relative; }
+        .search-bar {
+            width: 100%;
+            padding: 16px 20px;
+            padding-right: 60px;
+            font-size: 1.1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 9999px;
+            outline: none;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .search-bar:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 10px 15px -3px rgb(59 130 246 / 0.3);
+        }
+        .clear-btn {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+        .clear-btn:hover { color: #ef4444; background: #f1f5f9; }
+        .results-info { text-align: center; margin-bottom: 20px; color: #64748b; font-weight: 500; }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+        .product-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+        .product-card img { width: 100%; height: 200px; object-fit: cover; }
+        .card-body { padding: 20px; }
+        .card-body h3 { font-size: 1.25rem; color: #1f2937; margin-bottom: 6px; line-height: 1.3; }
+        .category {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.875rem;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            margin-bottom: 12px;
+        }
+        .price-row { display: flex; justify-content: space-between; align-items: center; }
+        .price { font-size: 1.75rem; font-weight: 700; color: #10b981; }
+        .add-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 9999px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .add-btn:hover { background: #2563eb; transform: scale(1.05); }
+        .no-results {
+            text-align: center;
+            padding: 80px 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .no-results h2 { font-size: 1.75rem; color: #64748b; margin-bottom: 12px; }
+        .no-results p { color: #94a3b8; }
+        .loading { text-align: center; padding: 60px; color: #64748b; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        function useDebounce(value, delay) {
+            const [debouncedValue, setDebouncedValue] = React.useState(value);
+            React.useEffect(() => {
+                const timer = setTimeout(() => setDebouncedValue(value), delay);
+                return () => clearTimeout(timer);
+            }, [value, delay]);
+            return debouncedValue;
+        }
+
+        function useLocalStorage(key, initialValue) {
+            const [storedValue, setStoredValue] = React.useState(() => {
+                try {
+                    const item = window.localStorage.getItem(key);
+                    return item ? JSON.parse(item) : initialValue;
+                } catch (error) {
+                    return initialValue;
+                }
+            });
+            const setValue = React.useCallback((value) => {
+                try {
+                    const valueToStore = value instanceof Function ? value(storedValue) : value;
+                    setStoredValue(valueToStore);
+                    window.localStorage.setItem(key, JSON.stringify(valueToStore));
+                } catch (error) {}
+            }, [key, storedValue]);
+            return [storedValue, setValue];
+        }
+
+        function App() {
+            const [products, setProducts] = React.useState([]);
+            const [filteredProducts, setFilteredProducts] = React.useState([]);
+            const [loading, setLoading] = React.useState(true);
+            const [searchTerm, setSearchTerm] = useLocalStorage('lastSearch', '');
+            const debouncedSearchTerm = useDebounce(searchTerm, 500);
+
+            React.useEffect(() => {
+                fetch('./products.json')
+                    .then(response => {
+                        if (!response.ok) throw new Error('Failed to fetch');
+                        return response.json();
+                    })
+                    .then(data => {
+                        setProducts(data);
+                        setFilteredProducts(data);
+                        setLoading(false);
+                    })
+                    .catch(() => {
+                        const fallback = [
+                            { id: 1, name: "Wireless Earbuds", price: 49.99, category: "Electronics", image: "https://images.unsplash.com/photo-1648447272271-1c2292144c50?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTV8fHdpcmVsZXNzJTIwZWFyYnVkc3xlbnwwfHwwfHx8MA%3D%3D" },
+                            { id: 2, name: "Smart Watch", price: 199.99, category: "Electronics", image: "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8c21hcnQlMjB3YXRjaHxlbnwwfHwwfHx8MA%3D%3D" }
+                        ];
+                        setProducts(fallback);
+                        setFilteredProducts(fallback);
+                        setLoading(false);
+                    });
+            }, []);
+
+            React.useEffect(() => {
+                if (!products.length) return;
+                if (!debouncedSearchTerm.trim()) {
+                    setFilteredProducts(products);
+                } else {
+                    const filtered = products.filter(product => {
+                        const searchLower = debouncedSearchTerm.toLowerCase();
+                        return product.name.toLowerCase().includes(searchLower) ||
+                               (product.category && product.category.toLowerCase().includes(searchLower));
+                    });
+                    setFilteredProducts(filtered);
+                }
+            }, [debouncedSearchTerm, products]);
+
+            const handleClear = () => setSearchTerm('');
+
+            return React.createElement('div', { className: 'app' },
+                React.createElement('div', { className: 'header' },
+                    React.createElement('h1', null, '🛍️ Product Search'),
+                    React.createElement('p', null, 'Find your perfect product from our collection')
+                ),
+                React.createElement('div', { className: 'search-container' },
+                    React.createElement('input', {
+                        type: 'text',
+                        className: 'search-bar',
+                        placeholder: 'Search by name or category...',
+                        value: searchTerm,
+                        onChange: (e) => setSearchTerm(e.target.value)
+                    }),
+                    searchTerm && React.createElement('button', {
+                        className: 'clear-btn',
+                        onClick: handleClear,
+                        title: 'Clear search'
+                    }, '✕')
+                ),
+                debouncedSearchTerm && React.createElement('div', { className: 'results-info' },
+                    React.createElement('p', null, 'Showing results for: "', debouncedSearchTerm, '"')
+                ),
+                loading
+                    ? React.createElement('div', { className: 'loading' }, 'Loading products... 📦')
+                    : filteredProducts.length === 0
+                        ? React.createElement('div', { className: 'no-results' },
+                            React.createElement('h2', null, '😕 No Results Found'),
+                            React.createElement('p', null, 'We couldn\'t find any products matching your search.'),
+                            React.createElement('p', null, 'Try different keywords or clear the search.')
+                          )
+                        : React.createElement('div', { className: 'card-grid' },
+                            filteredProducts.map(product =>
+                                React.createElement('div', {
+                                    key: product.id,
+                                    className: 'product-card'
+                                },
+                                    React.createElement('img', { src: product.image, alt: product.name }),
+                                    React.createElement('div', { className: 'card-body' },
+                                        React.createElement('h3', null, product.name),
+                                        React.createElement('div', { className: 'category' }, product.category),
+                                        React.createElement('div', { className: 'price-row' },
+                                            React.createElement('div', { className: 'price' }, '$', product.price.toFixed(2)),
+                                            React.createElement('button', { className: 'add-btn' }, 'Add to Cart')
+                                        )
+                                    )
+                                )
+                            )
+                        )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(
+            React.createElement(React.StrictMode, null, React.createElement(App))
+        );
+    </script>
+</body>
+</html>

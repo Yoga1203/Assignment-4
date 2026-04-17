@@ -1,0 +1,58 @@
+[
+    {
+      "id": 1,
+      "name": "Wireless Earbuds",
+      "price": 49.99,
+      "category": "Electronics",
+      "image": "https://picsum.photos/id/20/600/400"
+    },
+    {
+      "id": 2,
+      "name": "Smart Watch",
+      "price": 199.99,
+      "category": "Electronics",
+      "image": "https://picsum.photos/id/29/600/400"
+    },
+    {
+      "id": 3,
+      "name": "Denim Jeans",
+      "price": 59.99,
+      "category": "Clothing",
+      "image": "https://picsum.photos/id/30/600/400"
+    },
+    {
+      "id": 4,
+      "name": "Laptop Backpack",
+      "price": 39.99,
+      "category": "Accessories",
+      "image": "https://picsum.photos/id/40/600/400"
+    },
+    {
+      "id": 5,
+      "name": "Coffee Maker",
+      "price": 89.99,
+      "category": "Home & Kitchen",
+      "image": "https://picsum.photos/id/50/600/400"
+    },
+    {
+      "id": 6,
+      "name": "Yoga Mat",
+      "price": 19.99,
+      "category": "Fitness",
+      "image": "https://picsum.photos/id/60/600/400"
+    },
+    {
+      "id": 7,
+      "name": "Bluetooth Speaker",
+      "price": 29.99,
+      "category": "Electronics",
+      "image": "https://picsum.photos/id/70/600/400"
+    },
+    {
+      "id": 8,
+      "name": "Cotton T-Shirt",
+      "price": 24.99,
+      "category": "Clothing",
+      "image": "https://picsum.photos/id/80/600/400"
+    }
+  ]
